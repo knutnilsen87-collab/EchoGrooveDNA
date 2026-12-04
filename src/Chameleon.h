@@ -10,30 +10,38 @@ constexpr CandyPalette candy(uint32_t a,uint32_t b,uint32_t c){return {rgb(a),rg
 inline CandyRGB blend(CandyRGB a,CandyRGB b,float t){return {a.r+(b.r-a.r)*t,a.g+(b.g-a.g)*t,a.b+(b.b-a.b)*t};}
 inline CandyPalette blend(CandyPalette a,CandyPalette b,float t){return {blend(a.a,b.a,t),blend(a.b,b.b,t),blend(a.c,b.c,t)};}
 enum class Mood { Edit, QuickStart, Generate, Evolve, Keep, Commit, Darker, Bounce, Soul, Space, Swing, Tension, Strip, Drive, Restore, Connect };
-constexpr CandyPalette pagePalette(int page){switch(page){
- case 1:return candy(0x00e5ff,0x456cff,0x9366ff);
- case 2:return candy(0xa855f7,0xff4fbf,0x506eff);
- case 3:return candy(0x7b3cff,0x32edff,0xff4fbf);
- case 4:return candy(0x8255df,0x4c99ef,0xb76bff);
- case 5:return candy(0x2dd9e7,0x5375e9,0x99c8ff);
- default:return candy(0x00e5ff,0x9a55ff,0xff2d8a);}}
-constexpr CandyPalette actionPalette(Mood mood){switch(mood){
- case Mood::QuickStart:return candy(0x36f3ff,0x8855ff,0xff4fbf);
- case Mood::Generate:return candy(0x6d5cff,0xff4fbf,0x36f3ff);
- case Mood::Evolve:return candy(0xc04dff,0xff4fbf,0x39c9ff);
- case Mood::Keep:return candy(0xf26bbb,0x9a55ff,0x5effcb);
- case Mood::Commit:return candy(0xd8f5ff,0x6d5cff,0xff79d0);
- case Mood::Darker:return candy(0x6747c8,0x5738a3,0xaf5eea);
- case Mood::Bounce:return candy(0x20e7eb,0x367cff,0x9762ff);
- case Mood::Soul:return candy(0xff63a9,0xb758ff,0x8199ff);
- case Mood::Space:return candy(0x5cefff,0x70a7ff,0xa28cff);
- case Mood::Swing:return candy(0x33dace,0xa073ff,0x78b5ff);
- case Mood::Tension:return candy(0xff3b98,0x8b45ff,0xea66d5);
- case Mood::Strip:return candy(0x728ac8,0x6657b8,0xa0a6db);
- case Mood::Drive:return candy(0xff63a0,0xff8165,0x9466ff);
- case Mood::Restore:return candy(0x64d8ff,0xb369ff,0xdf71ec);
+// Reference: automotive candy paint over silver, metallic and black bases.
+// Approximate screen colors, not calibrated paint specifications.
+namespace candyCoat {
+constexpr uint32_t silver=0xb7c6d6, smoke=0x394653, gold=0xd3a222, yellow=0xb9ac20,
+ copper=0xc04b19, red=0xb92732, burgundy=0x79112f, magenta=0xb12779,
+ violet=0x791ac6, green=0x459e24, emerald=0x167747, teal=0x298c95,
+ sky=0x3696cb, cobalt=0x2859bd, sapphire=0x242fa0;
+}
+constexpr CandyPalette pagePalette(int page){using namespace candyCoat;switch(page){
+ case 1:return candy(teal,cobalt,sapphire);
+ case 2:return candy(magenta,violet,burgundy);
+ case 3:return candy(violet,teal,magenta);
+ case 4:return candy(gold,emerald,smoke);
+ case 5:return candy(silver,smoke,teal);
+ default:return candy(teal,violet,magenta);}}
+constexpr CandyPalette actionPalette(Mood mood){using namespace candyCoat;switch(mood){
+ case Mood::QuickStart:return candy(gold,copper,magenta);
+ case Mood::Generate:return candy(cobalt,violet,teal);
+ case Mood::Evolve:return candy(emerald,teal,violet);
+ case Mood::Keep:return candy(gold,green,silver);
+ case Mood::Commit:return candy(silver,cobalt,gold);
+ case Mood::Darker:return candy(burgundy,smoke,sapphire);
+ case Mood::Bounce:return candy(sky,teal,cobalt);
+ case Mood::Soul:return candy(magenta,burgundy,gold);
+ case Mood::Space:return candy(silver,teal,sky);
+ case Mood::Swing:return candy(green,teal,yellow);
+ case Mood::Tension:return candy(red,burgundy,violet);
+ case Mood::Strip:return candy(silver,smoke,sapphire);
+ case Mood::Drive:return candy(copper,red,gold);
+ case Mood::Restore:return candy(sapphire,violet,magenta);
  case Mood::Connect:return pagePalette(5);
- default:return candy(0x69dfff,0x9a70ff,0xe779ca);}}
+ default:return candy(teal,cobalt,violet);}}
 struct CandyFrame { CandyPalette palette; float drift,pulse,bloom; bool motion; };
 inline float smooth(float t){t=std::clamp(t,0.f,1.f);return t*t*(3.f-2.f*t);}
 class Chameleon {

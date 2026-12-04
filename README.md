@@ -1,6 +1,6 @@
 # ECHO GROOVE DNA
 
-Native Windows-first VST3 instrument for Reason 14, built with C++17, JUCE 8.0.6 and CMake. The previous Echo Groove Lab is the predecessor, not a second product. Version 0.3.2 is development source, not a released Windows binary.
+Native Windows-first VST3 instrument for Reason 14, built with C++17, JUCE 8.0.6 and CMake. The previous Echo Groove Lab is the predecessor, not a second product. Version 0.3.3 is development source, not a released Windows binary.
 
 ## Build on Windows
 
@@ -32,3 +32,7 @@ QUICK START selects a different four-bar harmonic progression from 12 curated mi
 All six native workspaces use a shared animated candy palette. Page navigation eases between local color themes. Quick Start, Generate, Evolve, Keep, mutations, editing and history restore temporarily tint the glass, helix, highlights and controls; successful MIDI export triggers Commit. The look returns to the page palette. Host phase drives a restrained beat-linked light pulse, not audio amplitude analysis. FX: CALM disables decorative motion and uses static page palettes, preserving transport/data/status displays. FX mode is editor-local for this release. The existing music engine and MIDI bridge are unchanged.
 
 Portable Chameleon tests cover 96 page/action pairs, easing, return to page, valid colors, beat response and calm mode. The JUCE editor requires Windows compilation and visual verification in Reason; optical effects are simulated 2D rendering, not physical refraction.
+
+## v0.3.3 - Automotive Candy Coat
+
+The user-supplied automotive candy paint chart is the visual reference: silver, smoke, gold, yellow, copper, red, burgundy, magenta, violet, green, emerald, teal, sky blue, cobalt and sapphire. RGB values are visual approximations, not calibrated manufacturer specifications. All six workspaces and action palettes now use these richer tones. Clearcoat gradients, metallic shadow bands and restrained silver highlights add dimensionality while leaving the glass translucent. Text, note-lane colors, connection state, musical logic and MIDI routing stay unchanged. FX: CALM remains available. Native editor visuals require validation on Windows.

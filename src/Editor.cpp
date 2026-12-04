@@ -4,7 +4,7 @@
 #include <functional>
 #include <vector>
 namespace {
-const juce::Colour bg(0xff05010f), pink(0xffff2d8a), cyan(0xff00e5ff), violet(0xffa855f7), white(0xfff4eaff);
+const juce::Colour bg(0xff07080e), pink(0xffff2d8a), cyan(0xff00e5ff), violet(0xffa855f7), white(0xfff4eaff);
 const char* pages[]={"PLAY","BASS LAB","HARMONY","EVOLUTION","MY DNA","CONNECT"};
 const char* keys[]={"C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"};
 // All animated colors are editor-local; the MIDI/audio processing path is untouched.
@@ -13,13 +13,18 @@ juce::Colour candyColour(eg::CandyRGB c){return juce::Colour::fromFloatRGBA(c.r,
 void glass(juce::Graphics& g,juce::Rectangle<float> r,juce::Colour accent,const eg::CandyFrame& fx,float radius=16.f,bool bright=false){
  if(r.isEmpty())return;
  const auto white=juce::Colours::white;
- const auto a=candyColour(fx.palette.a).interpolatedWith(accent,.12f), b=candyColour(fx.palette.b), c=candyColour(fx.palette.c);
+ const auto a=candyColour(fx.palette.a).interpolatedWith(accent,.05f), b=candyColour(fx.palette.b), c=candyColour(fx.palette.c);
  const float glow=bright?.07f*fx.bloom+.035f*fx.pulse:0.f;
  for(int i=4;i>=1;--i){g.setColour(juce::Colours::black.withAlpha(.035f));g.fillRoundedRectangle(r.expanded(float(i)*1.2f).translated(0,3.f),radius+float(i));}
- juce::ColourGradient body(b.withAlpha(.10f),r.getTopLeft(),juce::Colour(0x7603010e),r.getBottomRight(),false);
- body.addColour(.32,a.withAlpha(.045f));body.addColour(.72,juce::Colour(0x48050313));g.setGradientFill(body);g.fillRoundedRectangle(r,radius);
+ // Tinted clearcoat over a dark metallic ground; leave the scene visible through the middle.
+ juce::ColourGradient body(b.withAlpha(bright?.23f:.12f),r.getTopLeft(),juce::Colour(0x8503060b),r.getBottomRight(),false);
+ body.addColour(.27,a.withAlpha(bright?.16f:.06f));body.addColour(.52,juce::Colour(0x1202070c));body.addColour(.78,c.withAlpha(bright?.23f:.09f));g.setGradientFill(body);g.fillRoundedRectangle(r,radius);
+ // A broad, gently curved reflection, clipped to the clearcoat surface.
+ juce::Path surface;surface.addRoundedRectangle(r,radius);g.saveState();g.reduceClipRegion(surface);
+ juce::Path reflection;reflection.startNewSubPath(r.getX(),r.getY());reflection.lineTo(r.getRight(),r.getY());reflection.lineTo(r.getRight(),r.getY()+r.getHeight()*.15f);reflection.quadraticTo(r.getCentreX(),r.getY()+r.getHeight()*.32f,r.getX(),r.getY()+r.getHeight()*.12f);reflection.closeSubPath();
+ juce::ColourGradient coat(juce::Colour(0xffd9e3ef).withAlpha(bright?.24f:.095f),r.getX()+r.getWidth()*(.25f+.12f*fx.drift),r.getY(),white.withAlpha(0.f),r.getCentreX(),r.getY()+r.getHeight()*.36f,false);g.setGradientFill(coat);g.fillPath(reflection);g.restoreState();
  juce::ColourGradient rim(a.withAlpha(bright?.79f+glow:.32f),r.getTopLeft(),c.withAlpha(bright?.61f+glow:.23f),r.getBottomRight(),false);
- rim.addColour(.35,white.withAlpha(bright?.40f:.20f));rim.addColour(.65,b.withAlpha(.18f+glow));g.setGradientFill(rim);g.drawRoundedRectangle(r.reduced(.65f),radius,1.3f);
+ rim.addColour(.18,juce::Colour(0xffcbd9e6).withAlpha(bright?.70f:.37f));rim.addColour(.42,b.withAlpha(.20f));rim.addColour(.73,c.withAlpha(.35f+glow));rim.addColour(.92,white.withAlpha(bright?.50f:.20f));g.setGradientFill(rim);g.drawRoundedRectangle(r.reduced(.65f),radius,1.3f);
  auto inset=r.reduced(2.4f);if(inset.getWidth()>5&&inset.getHeight()>5){g.setColour(white.withAlpha(.06f));g.drawRoundedRectangle(inset,radius-2,1.f);}
  juce::ColourGradient specular(white.withAlpha(bright?.32f:.18f),r.getX()+r.getWidth()*.18f,r.getY()+1.f,white.withAlpha(0.f),r.getRight()-8,r.getY()+r.getHeight()*.22f,false);
  g.setGradientFill(specular);g.drawLine(r.getX()+radius,r.getY()+1.4f,r.getRight()-radius,r.getY()+1.4f,1.2f);
@@ -40,7 +45,10 @@ public:
   auto accent=panic?juce::Colour(0xffef536e):candyColour(primary?fx.palette.a:selected?fx.palette.c:fx.palette.b);
   if(selected||hover){for(int i=3;i>0;--i){g.setColour(accent.withAlpha((primary?.045f:.022f)*(4-i)));g.fillRoundedRectangle(r.expanded(float(i)*.5f),11.f);}}
   glass(g,r,accent,fx,10.f,primary||hover||selected);
-  juce::ColourGradient tint(accent.withAlpha(primary?.33f:selected?.20f:hover?.12f:.035f),r.getTopLeft(),accent.withAlpha(down?.18f:.025f),r.getBottomRight(),false);
+  // Curved automotive candy lacquer: highlight, saturated midtone and deep shade.
+  const auto clear=accent.interpolatedWith(juce::Colour(0xffd7e0ec),.28f);
+  juce::ColourGradient tint(clear.withAlpha(primary?.40f:selected?.25f:hover?.18f:.065f),r.getX(),r.getY(),accent.darker(.8f).withAlpha(down?.32f:.11f),r.getX(),r.getBottom(),false);
+  tint.addColour(.28,accent.withAlpha(primary?.44f:selected?.29f:hover?.19f:.08f));tint.addColour(.62,juce::Colour(0x4403060b));tint.addColour(.88,accent.withAlpha(primary?.29f:selected?.20f:.065f));
   g.setGradientFill(tint);g.fillRoundedRectangle(r.reduced(2.f),8.f);
   g.setColour(juce::Colours::white.withAlpha(hover?.30f:.09f));g.drawLine(r.getX()+12,r.getY()+3,r.getRight()-12,r.getY()+3,1.f);
  }
@@ -87,19 +95,22 @@ class DNAEditor final:public juce::AudioProcessorEditor,private juce::Timer{
   for(int i=7;i>0;--i){g.setColour(ca.withAlpha(.007f+.006f*fx.pulse+.004f*fx.bloom));g.fillEllipse(disc(rad+float(i)*5.f));}
   // Contact shadow and orbital lens, then the transmissive sphere.
   g.setColour(juce::Colours::black.withAlpha(.42f));g.fillEllipse(cx-rad*.95f,cy+rad*.81f,rad*1.9f,rad*.35f);
-  juce::ColourGradient depth(cb.withAlpha(.36f),cx-rad*.35f,cy-rad*.5f,juce::Colour(0x0903030a),cx+rad,cy+rad*.7f,true);depth.addColour(.48,ca.withAlpha(.10f));g.setGradientFill(depth);g.fillEllipse(sphere);
+  juce::ColourGradient depth(cb.interpolatedWith(white,.18f).withAlpha(.54f),cx-rad*.35f,cy-rad*.5f,juce::Colour(0x2403030a),cx+rad,cy+rad*.7f,true);depth.addColour(.31,cb.withAlpha(.33f));depth.addColour(.64,ca.withAlpha(.14f));depth.addColour(.83,juce::Colour(0x5904070d));g.setGradientFill(depth);g.fillEllipse(sphere);
   juce::ColourGradient bounce(ca.withAlpha(.19f+.035f*fx.pulse),cx+rad*(.85f+.1f*fx.drift),cy+rad*.5f,ca.withAlpha(0.f),cx-rad*.45f,cy-rad*.3f,true);g.setGradientFill(bounce);g.fillEllipse(sphere);
   // Stereo-colored helix with depth-dependent shading and rung brightness.
   const int count=84;auto point=[&](int n,float offset){float t=float(n)/count;float y=(t-.5f)*rad*1.58f;float envelope=std::sqrt(juce::jmax(0.f,1.f-(y/rad)*(y/rad)));float angle=t*juce::MathConstants<float>::twoPi*1.7f+offset+spin;return juce::Point<float>(cx+std::sin(angle)*rad*.55f*envelope,cy+y);};
   for(int i=3;i<count;i+=7){auto a1=point(i,0.f),b1=point(i,juce::MathConstants<float>::pi);g.setColour(white.withAlpha(.24f));g.drawLine(a1.x,a1.y,b1.x,b1.y,1.2f);}
   for(int lane=0;lane<2;++lane){float offset=lane*juce::MathConstants<float>::pi;auto col=lane?cc:ca;for(int i=1;i<=count;++i){auto u=point(i-1,offset),v=point(i,offset);float z=(std::cos(float(i)/count*juce::MathConstants<float>::twoPi*1.7f+offset+spin)+1.f)*.5f;g.setColour(col.withAlpha(.08f+z*.08f));g.drawLine(u.x,u.y,v.x,v.y,7.f+z*4.f);g.setColour(col.withAlpha(.35f+z*.6f));g.drawLine(u.x,u.y,v.x,v.y,2.f+z*3.f);g.setColour(white.withAlpha(z*.58f));g.drawLine(u.x,u.y,v.x,v.y,1.f);}}
   // Reflected crystal rim: a bright rim on one side, dark falloff on the other.
-  juce::ColourGradient rim(white.withAlpha(.83f),cx-rad*.7f,cy-rad*.9f,ca.withAlpha(.7f),cx+rad*.7f,cy+rad*.9f,false);rim.addColour(.29,cc.withAlpha(.62f));rim.addColour(.53,cb.withAlpha(.15f));rim.addColour(.83,ca.withAlpha(.82f));g.setGradientFill(rim);g.drawEllipse(sphere.reduced(1.f),2.4f);
+  juce::ColourGradient rim(white.withAlpha(.83f),cx-rad*.7f,cy-rad*.9f,ca.withAlpha(.7f),cx+rad*.7f,cy+rad*.9f,false);rim.addColour(.16,juce::Colour(0xffcedceb).withAlpha(.86f));rim.addColour(.32,cc.withAlpha(.82f));rim.addColour(.53,cb.withAlpha(.20f));rim.addColour(.83,ca.withAlpha(.82f));rim.addColour(.94,white.withAlpha(.74f));g.setGradientFill(rim);g.drawEllipse(sphere.reduced(1.f),2.4f);
   g.setColour(white.withAlpha(.12f));g.drawEllipse(sphere.reduced(5.f),1.f);
   juce::Path arc;arc.addCentredArc(cx,cy,rad*.91f,rad*.91f,0.f,-.84f,.60f,true);g.setColour(white.withAlpha(.25f));g.strokePath(arc,juce::PathStrokeType(2.f));
   // Orbit and optical reflection; separate from the moving helix.
   juce::Path orbit;orbit.addEllipse(cx-rad*1.15f,cy-rad*.30f,rad*2.30f,rad*.60f);orbit.applyTransform(juce::AffineTransform::rotation(-.32f+fx.drift*.055f,cx,cy));g.setColour(ca.withAlpha(.24f));g.strokePath(orbit,juce::PathStrokeType(1.f));
-  auto highlight=juce::Rectangle<float>(cx-rad*(.66f-.14f*fx.drift),cy-rad*.72f,rad*.7f,rad*.18f);juce::ColourGradient shine(white.withAlpha(.32f),highlight.getCentre(),white.withAlpha(0.f),highlight.getBottomRight(),true);g.setGradientFill(shine);g.fillEllipse(highlight);
+  auto highlight=juce::Rectangle<float>(cx-rad*(.66f-.14f*fx.drift),cy-rad*.72f,rad*.7f,rad*.18f);juce::ColourGradient shine(white.withAlpha(.52f),highlight.getCentre(),white.withAlpha(0.f),highlight.getBottomRight(),true);g.setGradientFill(shine);g.fillEllipse(highlight);
+  // Two restrained studio-light reflections emphasize the clearcoat curvature.
+  juce::Path reflected;reflected.addCentredArc(cx,cy,rad*.94f,rad*.94f,0.f,-1.12f,-.28f,true);g.setColour(juce::Colour(0xffdfe9f5).withAlpha(.62f));g.strokePath(reflected,juce::PathStrokeType(2.5f));
+  juce::Path reflectedLow;reflectedLow.addCentredArc(cx,cy,rad*.86f,rad*.86f,0.f,1.93f,2.58f,true);g.setColour(ca.interpolatedWith(white,.48f).withAlpha(.38f));g.strokePath(reflectedLow,juce::PathStrokeType(1.6f));
   const auto cfg=p.getConfig();g.setColour(white);g.setFont(juce::Font(juce::FontOptions(15.f,juce::Font::bold)));juce::String status=!p.bridge.isConnected()?"CONNECT MIDI":live?"LIVE GROOVE":p.getRun()?"PRESS PLAY IN REASON":"OUTPUT PAUSED";
   const float labelY=cy+rad+12.f;g.drawText(status,juce::Rectangle<float>(cx-rad-15.f,labelY,(rad+15.f)*2.f,20.f),juce::Justification::centred,true);
   g.setFont(13.f);g.setColour(white.withAlpha(.68f));g.drawText(juce::String(keys[cfg.key])+" minor  /  "+juce::String(p.bpm.load(),1)+" BPM",juce::Rectangle<float>(cx-rad-15.f,labelY+21.f,(rad+15.f)*2.f,18.f),juce::Justification::centred);
