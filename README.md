@@ -1,13 +1,24 @@
 # ECHO GROOVE DNA
 
-Native Windows-first VST3 instrument for Reason 14, built with C++17, JUCE and CMake. The existing Echo Groove Lab proof of concept is the predecessor, not a separate product.
+Native Windows-first VST3 instrument for Reason 14, built with C++17, JUCE 8.0.6 and CMake. The previous Echo Groove Lab is the predecessor, not a second product. Version 0.3.0 is development source, not a released Windows binary.
 
-## Routing
+## Build on Windows
 
-Use the existing loopMIDI port `EGL Notes` as the plugin's external MIDI output. In Reason assign it to External Control Bus A, then route channel 1 to chords, channel 2 to bass, and optionally channel 3 to a kick instrument. Use a silent, active instrument track for the plugin itself. Avoid routing its output back into its own MIDI input. `EGL Clock` is reserved for future fallback sync; host tempo/PPQ and transport are the primary clock.
+Install Git, CMake >= 3.22 and Visual Studio 2022 Build Tools with Desktop development with C++. Run `powershell -NoProfile -File .\START-WINDOWS.ps1` in the repo. JUCE is fetched by CMake unless `-DJUCE_DIR=...` is supplied. The script configures x64 Release, builds, runs the tests and prints the VST3 bundle path. Copy the entire bundle into the system VST3 directory with administrator permission if required. Close Reason before installation.
 
-## Status
+## Reason 14 / loopMIDI
 
-Development source, not a released or verified Windows binary. The intended first milestone is a native VST3 build, host transport and stable external MIDI playback. Full glass UI, audio preview, persistent preference learning and direct Reason recording are separate validation milestones. Do not enable MIDI output until the receiving rack is configured.
+Keep loopMIDI running with existing `EGL Notes` port. In Reason Settings > Other Controls assign External Control Bus A to `EGL Notes`; map Advanced MIDI channels 1 (chords), 2 (bass) and optionally 3 (kick). Add the VST3 to an active instrument track, open CONNECT, select the port and explicitly arm output. Test MIDI while Reason is stopped. Start Reason transport. Avoid routing its output back into its own MIDI input or sharing channels with other generators. `EGL Clock` is reserved for later fallback sync. Host tempo, PPQ and transport are primary. Stop/disarm sends note-offs; use PANIC if necessary.
 
-The repository is private. Review the JUCE license applicable to your project before distributing binaries.
+## Validation status
+
+- Portable C++ engine: 432 key/style/progression/voicing configurations, deterministic generation, locks, note pairs, kick space and block/loop boundaries tested.
+- Native JUCE interface: six workspaces; PLAY, BASS LAB, HARMONY, EVOLUTION, MY DNA, CONNECT. It uses a first-pass translucent neon design, not final concept fidelity.
+- VST3 build/scan, external MIDI, actual host timing, plugin suspension and routing in Reason: not verified yet. Host playback must provide valid 4/4 PPQ and tempo. No internal audio preview; external synths produce the sound. MIDI bridge uses a worker thread, not a sample-accurate virtual driver.
+- MIDI file export is implemented in source; export/drag-and-drop and direct Reason recording require host validation. Session history is not persistent; project state saves the current pattern. Preference training, MIDI import, independent per-chord lock and automatic clock fallback are not implemented.
+
+## Core tests without JUCE
+
+`cmake -S . -B build-core -DEGDNA_CORE_ONLY=ON && cmake --build build-core && ctest --test-dir build-core --output-on-failure`
+
+Review the applicable JUCE license before distributing binaries. The repo is private; no credentials or personal recordings are required.
