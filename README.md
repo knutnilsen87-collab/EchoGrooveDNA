@@ -1,6 +1,6 @@
 # ECHO GROOVE DNA
 
-Native Windows-first VST3 instrument for Reason 14, built with C++17, JUCE 8.0.6 and CMake. The previous Echo Groove Lab is the predecessor, not a second product. Version 0.3.3 is development source, not a released Windows binary.
+Native Windows-first VST3 instrument for Reason 14, built with C++17, JUCE 8.0.6 and CMake. The previous Echo Groove Lab is the predecessor, not a second product. Version 0.3.4 is development source, not a released Windows binary.
 
 ## Build on Windows
 
@@ -36,3 +36,9 @@ Portable Chameleon tests cover 96 page/action pairs, easing, return to page, val
 ## v0.3.3 - Automotive Candy Coat
 
 The user-supplied automotive candy paint chart is the visual reference: silver, smoke, gold, yellow, copper, red, burgundy, magenta, violet, green, emerald, teal, sky blue, cobalt and sapphire. RGB values are visual approximations, not calibrated manufacturer specifications. All six workspaces and action palettes now use these richer tones. Clearcoat gradients, metallic shadow bands and restrained silver highlights add dimensionality while leaving the glass translucent. Text, note-lane colors, connection state, musical logic and MIDI routing stay unchanged. FX: CALM remains available. Native editor visuals require validation on Windows.
+
+## v0.3.4 - Genre-aware harmony
+
+GENRE is available on PLAY, BASS LAB and HARMONY: Tech House, Deep House and Melodic Techno. Each has 12 curated minor-key progression presets, distinct rhythmic phrasing and genre-aware Quick Start. Selecting a different genre applies suitable defaults without changing the selected tonic, host tempo or locks. Harmony uses a four-bar cyclic voice-leading optimizer with register and spacing costs, including the return to bar one. Chord symbols now include the appropriate seventh, triad, suspended, add9 and extended qualities. Bass uses a root-anchored repeated motif with occasional chord-tone movement rather than independent random pitch choices. Rhythm Lock retains onsets while remapping pitches by the actual bar; Bass Lock preserves exact notes and can conflict with a newly selected harmony until unlocked.
+
+Existing state restores stored notes; regenerating applies the new genre-specific bank. Old preset indices are interpreted within the new banks. The VST3 identity, external MIDI bridge and candy UI are unchanged. Portable tests verify note content, note pairing, register, root anchors, relative voice-leading cost and genre-specific generation; they do not establish listening preference. Windows compilation and listening in Reason are required.
