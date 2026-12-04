@@ -22,3 +22,7 @@ Keep loopMIDI running with existing `EGL Notes` port. In Reason Settings > Other
 `cmake -S . -B build-core -DEGDNA_CORE_ONLY=ON && cmake --build build-core && ctest --test-dir build-core --output-on-failure`
 
 Review the applicable JUCE license before distributing binaries. The repo is private; no credentials or personal recordings are required.
+
+## v0.3.1 - Quick Start / Crystal Glass
+
+QUICK START selects a different four-bar harmonic progression from 12 curated minor-key patterns, changes voicing and bass phrasing, and preserves key, genre, host tempo and locks. If chords are locked, the harmony is retained. It does not arm an external MIDI port automatically. The UI now renders layered glass materials and a dimensional DNA helix using JUCE graphics. Visual and host validation on Windows remains required.
