@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(EchoGrooveDNA VERSION 0.5.0 LANGUAGES CXX)
+project(EchoGrooveDNA VERSION 0.5.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_executable(egdna_core_tests tests/core.cpp)

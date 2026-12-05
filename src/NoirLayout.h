@@ -9,12 +9,13 @@ struct NoirLayout {
  NoirRect heading,genre,key,live,generate,hint,sequence,advanced,drag,keep;
 };
 inline NoirLayout noirLayout(int w,int h){
- const int center=w/2;
- const int genWidth=std::clamp(w/3,260,380),dragWidth=std::clamp(w/3+40,320,430);
- return {{0,0,w,30},{0,40,310,36},{326,40,202,36},{w-172,40,172,36},
-  {center-genWidth/2,94,genWidth,66},{0,164,w,20},
-  {0,193,w,h-280},{0,h-68,166,42},
-  {center-dragWidth/2,h-76,dragWidth,58},{w-126,h-68,126,42}};
+ const int center=w/2,control=152;
+ const int left=std::min(310,w/3-18),right=std::min(360,w/3-18);
+ // Create (left), generate (centre), audition/export (right), then the full-width score.
+ return {{0,0,w,28},{0,51,left,38},{0,99,left,38},{w-right,46,right,36},
+  {center-control/2,30,control,control},{0,147,left,30},
+  {0,194,w,h-242},{0,h-40,166,34},
+  {w-right,94,right,80},{w-126,h-40,126,34}};
 }
 // The graphic is calculated from the actual MIDI note start and duration.
 inline float noteTime(int tick,int loop){return std::clamp(float(tick)/float(std::max(1,loop)),0.f,1.f);}
