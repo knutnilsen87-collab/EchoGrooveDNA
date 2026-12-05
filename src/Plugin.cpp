@@ -25,9 +25,13 @@ void DNAProcessor::processBlock(juce::AudioBuffer<float>& audio,juce::MidiBuffer
  const bool restart=eg::transportJump(wasPlaying,start,lastEnd,step)||lastToken!=bridge.token();
  if(restart)bridge.flush();
  wasPlaying=true;lastEnd=end;bridge.pulse();const unsigned token=bridge.token();lastToken=token;bool ok=true;
- auto emit=[&](eg::Event e,int off){if(ok)ok=bridge.enqueue(clock+off*1000/rate,token,e.ch,e.pitch,e.vel);};
+ const auto mix=getLaneMix();const auto changed=eg::changedLanes(eg::LaneMix::unpack(appliedMix.load()),mix);
+ auto emit=[&](eg::Event e,int off){if(ok&&eg::mixEvent(e,mix))ok=bridge.enqueue(clock+off*1000/rate,token,e.ch,e.pitch,e.vel);};
  auto render=[&](double from,double to){eg::liveWindow(active,from,to,start,step,samples,emit);};
- auto chase=[&](double t){int off=eg::liveOffset(t,start,step,samples);eg::chaseHeld(active,t,[&](eg::Event e){emit(e,off);});};
+ auto chase=[&](double t,unsigned lanes=7u){int off=eg::liveOffset(t,start,step,samples);eg::chaseHeld(active,t,[&](eg::Event e){if(e.ch>=1&&e.ch<=3&&(lanes&(1u<<(e.ch-1))))emit(e,off);});};
+ // A mix change is a block-boundary performance operation, not a new groove.
+ // Retire only held notes on changed lanes and chase their new register.
+ auto changeMix=[&]{if(!changed)return;for(int ch=1;ch<=3;++ch)if(ok&&(changed&(1u<<(ch-1))))ok=bridge.enqueue(clock,token,ch,0,0,2);chase(start,changed);};
  const double bar=eg::nextBarTick(start);
  if(restart){
   // Starting, seeking, looping or reopening the output: follow the host's absolute position.
@@ -38,15 +42,15 @@ void DNAProcessor::processBlock(juce::AudioBuffer<float>& audio,juce::MidiBuffer
  }else if(bar<end-eg::syncEpsilon){
   std::unique_lock<std::mutex> l(modelMutex,std::try_to_lock);
   if(l.owns_lock()&&applied!=revision){
-   const double boundary=std::max(start,bar);render(start,boundary);
+   const double boundary=std::max(start,bar);if(boundary>start+eg::syncEpsilon){changeMix();render(start,boundary);}
    if(ok)ok=bridge.enqueue(clock+eg::liveOffset(boundary,start,step,samples)*1000/rate,token,1,0,0,1);
    active=desired;applied=revision;pending=false;l.unlock();
    chase(boundary);render(boundary,end);
-  }else{if(l.owns_lock())l.unlock();render(start,end);}
- }else render(start,end);
- playing=ok;
+  }else{if(l.owns_lock())l.unlock();changeMix();render(start,end);}
+ }else{changeMix();render(start,end);}
+ appliedMix.store(mix.pack());playing=ok;
 }
-void DNAProcessor::getStateInformation(juce::MemoryBlock& data){std::lock_guard<std::mutex> l(modelMutex);juce::XmlElement x("EchoGrooveDNA");x.setAttribute("version",2);x.setAttribute("port",bridge.port());
+void DNAProcessor::getStateInformation(juce::MemoryBlock& data){std::lock_guard<std::mutex> l(modelMutex);juce::XmlElement x("EchoGrooveDNA");x.setAttribute("version",3);x.setAttribute("port",bridge.port());x.setAttribute("laneMix",int(requestedMix.load()));
 #define SAVE(k) x.setAttribute(#k,config.k)
  SAVE(key);SAVE(style);SAVE(prog);SAVE(voicing);SAVE(rhythm);SAVE(swing);SAVE(energy);SAVE(sync);SAVE(length);SAVE(velocity);SAVE(movement);SAVE(clearance);SAVE(human);SAVE(kickAware);SAVE(lockBass);SAVE(lockRhythm);SAVE(lockChords);SAVE(kickOut);x.setAttribute("seed",juce::String((juce::int64)config.seed));
 #undef SAVE
@@ -55,9 +59,9 @@ void DNAProcessor::setStateInformation(const void* data,int size){if(auto x=getX
 #define LOAD(k) c.k=x->getIntAttribute(#k,c.k)
  LOAD(key);LOAD(style);LOAD(prog);LOAD(voicing);LOAD(rhythm);LOAD(swing);LOAD(energy);LOAD(sync);LOAD(length);LOAD(velocity);LOAD(movement);LOAD(clearance);LOAD(human);LOAD(kickAware);LOAD(lockBass);LOAD(lockRhythm);LOAD(lockChords);LOAD(kickOut);
 #undef LOAD
- c.seed=(uint32_t)x->getStringAttribute("seed","20261204").getLargeIntValue();c=eg::sanitize(c);eg::Pattern p;for(int i=0;i<4;++i){p.roots[i]=std::clamp(x->getIntAttribute("r"+juce::String(i),c.key),0,11);p.qualities[i]=std::clamp(x->getIntAttribute("q"+juce::String(i),0),0,int(eg::QUALITY_COUNT)-1);}for(auto* n:x->getChildIterator()){if(n->hasTagName("n")){int ch=n->getIntAttribute("c");if(ch>=1&&ch<=3)eg::append(p,n->getIntAttribute("t"),n->getIntAttribute("d"),n->getIntAttribute("p"),n->getIntAttribute("v"),ch);}}if(p.n==0)p=eg::generate(c);else eg::finish(p);setPreview(false);bridge.setPort(x->getStringAttribute("port","EGL Notes"));restore(c,p);}}
+ c.seed=(uint32_t)x->getStringAttribute("seed","20261204").getLargeIntValue();c=eg::sanitize(c);eg::Pattern p;for(int i=0;i<4;++i){p.roots[i]=std::clamp(x->getIntAttribute("r"+juce::String(i),c.key),0,11);p.qualities[i]=std::clamp(x->getIntAttribute("q"+juce::String(i),0),0,int(eg::QUALITY_COUNT)-1);}for(auto* n:x->getChildIterator()){if(n->hasTagName("n")){int ch=n->getIntAttribute("c");if(ch>=1&&ch<=3)eg::append(p,n->getIntAttribute("t"),n->getIntAttribute("d"),n->getIntAttribute("p"),n->getIntAttribute("v"),ch);}}if(p.n==0)p=eg::generate(c);else eg::finish(p);setPreview(false);setLaneMix(eg::LaneMix::unpack(unsigned(x->getIntAttribute("laneMix",int(eg::LaneMix{}.pack())))));bridge.setPort(x->getStringAttribute("port","EGL Notes"));restore(c,p);}}
 bool DNAProcessor::exportMidi(const juce::File& f){
- auto pattern=getPreviewPattern();if(pattern.n<=0)return false;
+ auto pattern=getPreviewPattern();const auto mix=getPreviewMix();if(!eg::hasMixedNotes(pattern,mix))return false;
  juce::MidiFile mf;mf.setTicksPerQuarterNote(eg::PPQ);
  auto stamp=[](juce::MidiMessage m,double tick){m.setTimeStamp(tick);return m;};
  juce::MidiMessageSequence tempo;
@@ -68,7 +72,7 @@ bool DNAProcessor::exportMidi(const juce::File& f){
  const char* names[]={"DNA Chords","DNA Bass","DNA Kick"};
  for(int ch=1;ch<=3;++ch){
   juce::MidiMessageSequence seq;
-  for(int i=0;i<pattern.count;++i){auto e=pattern.events[i];if(e.ch!=ch)continue;
+  for(int i=0;i<pattern.count;++i){auto e=pattern.events[i];if(e.ch!=ch||!eg::mixEvent(e,mix))continue;
    seq.addEvent(stamp(e.vel?juce::MidiMessage::noteOn(ch,e.pitch,(juce::uint8)e.vel):juce::MidiMessage::noteOff(ch,e.pitch),e.tick));}
   if(seq.getNumEvents()==0)continue;
   seq.addEvent(stamp(juce::MidiMessage::textMetaEvent(3,names[ch-1]),0));

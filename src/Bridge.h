@@ -19,7 +19,8 @@ class Bridge {
  void run(){std::unique_ptr<juce::MidiOutput> out;unsigned lastEpoch=0,lastPort=0;double retry=0,testOff=0;bool testOn=false;
   std::array<std::array<bool,128>,3> notes{};
   auto panic=[&]{if(out){for(int ch=1;ch<=3;++ch){for(int n=0;n<128;++n)if(notes[ch-1][n])out->sendMessageNow(juce::MidiMessage::noteOff(ch,n));out->sendMessageNow(juce::MidiMessage::allNotesOff(ch));out->sendMessageNow(juce::MidiMessage::allSoundOff(ch));}}for(auto& n:notes)n.fill(false);testOn=false;};
-  auto send=[&](const Packet& p){if(!out)return;if(p.kind==1){panic();return;}if(p.ch<1||p.ch>3||p.pitch<0||p.pitch>127)return;out->sendMessageNow(p.vel?juce::MidiMessage::noteOn(p.ch,p.pitch,(juce::uint8)p.vel):juce::MidiMessage::noteOff(p.ch,p.pitch));notes[p.ch-1][p.pitch]=p.vel!=0;++sent;};
+  auto releaseLane=[&](int ch){if(ch<1||ch>3)return;auto& held=notes[ch-1];if(out)for(int n=0;n<128;++n)if(held[n]){out->sendMessageNow(juce::MidiMessage::noteOff(ch,n));++sent;}held.fill(false);if(ch==1)testOn=false;};
+  auto send=[&](const Packet& p){if(!out)return;if(p.kind==1){panic();return;}if(p.kind==2){releaseLane(p.ch);return;}if(p.ch<1||p.ch>3||p.pitch<0||p.pitch>127)return;out->sendMessageNow(p.vel?juce::MidiMessage::noteOn(p.ch,p.pitch,(juce::uint8)p.vel):juce::MidiMessage::noteOff(p.ch,p.pitch));notes[p.ch-1][p.pitch]=p.vel!=0;++sent;};
   while(!quit.load()){
    double t=now();unsigned e=epoch.load(std::memory_order_acquire),pv=portVersion.load();
    if(e!=lastEpoch){if(out)panic();lastEpoch=e;}
