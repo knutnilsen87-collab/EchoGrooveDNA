@@ -59,8 +59,8 @@ public:
   auto r=button.getLocalBounds().toFloat();const float cx=r.getCentreX(),cy=r.getCentreY()+(down?2.f:0.f);
   g.setColour(juce::Colour(0xff1c1306));
   juce::Path spark;spark.startNewSubPath(cx,cy-26.f);spark.lineTo(cx+3.f,cy-17.f);spark.lineTo(cx+12.f,cy-14.f);spark.lineTo(cx+3.f,cy-11.f);spark.lineTo(cx,cy-2.f);spark.lineTo(cx-3.f,cy-11.f);spark.lineTo(cx-12.f,cy-14.f);spark.lineTo(cx-3.f,cy-17.f);spark.closeSubPath();g.fillPath(spark);
-  g.setFont(getTextButtonFont(button,button.getHeight()));g.drawText("GENERATE",{cx-53.f,cy+1.f,106.f,23.f},juce::Justification::centred,true);
-  g.setFont(noirFont(10.f,FontRole::Data));g.drawText("NEW GROOVE",{cx-49.f,cy+23.f,98.f,15.f},juce::Justification::centred,true);
+  g.setFont(getTextButtonFont(button,button.getHeight()));g.drawText("GENERATE",juce::Rectangle<float>(cx-53.f,cy+1.f,106.f,23.f),juce::Justification::centred,true);
+  g.setFont(noirFont(10.f,FontRole::Data));g.drawText("NEW GROOVE",juce::Rectangle<float>(cx-49.f,cy+23.f,98.f,15.f),juce::Justification::centred,true);
  }
  void drawButtonBackground(juce::Graphics& g,juce::Button& button,const juce::Colour& colour,bool hover,bool down) override{
   auto r=button.getLocalBounds().toFloat().reduced(1.5f);if(down)r=r.reduced(1.f).translated(0.f,1.f);
