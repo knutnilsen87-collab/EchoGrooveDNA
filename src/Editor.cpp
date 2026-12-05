@@ -86,7 +86,7 @@ public:
   g.setColour(accent.withAlpha(active?.76f:.25f));g.drawRoundedRectangle(r.reduced(.6f),11.f,1.3f);
   auto icon=r.removeFromLeft(57.f).reduced(13.f,12.f);g.setColour(accent);g.drawRoundedRectangle(icon,3.f,1.4f);for(int i=0;i<3;++i)g.fillRoundedRectangle(icon.getX()+4,icon.getY()+6.f+i*7.f,icon.getWidth()-8.f-float(i)*3.f,3.f,1.f);
   g.setColour(active?white:muted);g.setFont(noirFont(15.f,FontRole::Display,true));g.drawText("DRAG MIDI TO REASON",r.removeFromTop(30.f).reduced(3.f,0.f),juce::Justification::bottomLeft,true);
-  g.setColour(muted);g.setFont(noirFont(11.5f));g.drawText("4 bars  /  Click to save a MIDI file",r.reduced(3.f,0.f),juce::Justification::centredLeft,true);
+  g.setColour(muted);g.setFont(noirFont(11.5f));g.drawText("4 bars / Click to save / Preview off after import",r.reduced(3.f,0.f),juce::Justification::centredLeft,true);
   if(hasKeyboardFocus(false)){g.setColour(white.withAlpha(.6f));g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(3.f),9.f,1.f);}
  }
  void mouseEnter(const juce::MouseEvent&)override{repaint();}void mouseExit(const juce::MouseEvent&)override{repaint();}
@@ -114,7 +114,7 @@ class DNAEditor final:public juce::AudioProcessorEditor,private juce::Timer{
   static constexpr eg::Mood moods[]={eg::Mood::Darker,eg::Mood::Bounce,eg::Mood::Soul,eg::Mood::Space,eg::Mood::Swing,eg::Mood::Tension,eg::Mood::Strip,eg::Mood::Drive,eg::Mood::Generate};
   record(eg::mutate(p.getConfig(),m),name,name=="Evolve"?eg::Mood::Evolve:moods[static_cast<int>(m)]);
  }
- void quickStart(){auto c=eg::quickStart(p.getConfig(),(uint32_t)juce::Random::getSystemRandom().nextInt());record(c,"Generate",eg::Mood::QuickStart);p.setRun(true);}
+ void quickStart(){auto c=eg::quickStart(p.getConfig(),(uint32_t)juce::Random::getSystemRandom().nextInt());record(c,"Generate",eg::Mood::QuickStart);p.setPreview(true);}
 
  void restore(int index){if(index<0||index>=(int)history.size())return;current=index;feedback.clear();chameleon.trigger(eg::Mood::Restore);p.restore(history[index].config,history[index].pattern);refreshLater();}
  void exportFile(){chooser=std::make_unique<juce::FileChooser>("Export four-bar MIDI",juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("Echo Groove DNA.mid"),"*.mid");juce::Component::SafePointer<DNAEditor> safe(this);chooser->launchAsync(juce::FileBrowserComponent::saveMode|juce::FileBrowserComponent::canSelectFiles|juce::FileBrowserComponent::warnAboutOverwriting,[safe](const juce::FileChooser& f){if(safe&&f.getResult()!=juce::File()){if(safe->p.exportMidi(f.getResult().withFileExtension("mid"))){safe->chameleon.trigger(eg::Mood::Commit);safe->feedback="MIDI EXPORTED";}else safe->feedback="MIDI EXPORT FAILED";}});}
@@ -126,7 +126,7 @@ class DNAEditor final:public juce::AudioProcessorEditor,private juce::Timer{
   if(!p.exportMidi(file)||file.getSize()==0){file.deleteFile();feedback="MIDI EXPORT FAILED";return;}
   juce::StringArray files;files.add(file.getFullPathName());
   if(juce::DragAndDropContainer::performExternalDragDropOfFiles(files,false,&midiDrag)){
-   chameleon.trigger(eg::Mood::Commit);feedback="MIDI DRAG STARTED";
+   chameleon.trigger(eg::Mood::Commit);feedback="MIDI DRAG STARTED / Switch preview off after import";
   }else{feedback="DRAG UNAVAILABLE - CLICK TO SAVE";}
   // Retain the temp MIDI: hosts may read it asynchronously after the drop.
  }
@@ -135,7 +135,7 @@ class DNAEditor final:public juce::AudioProcessorEditor,private juce::Timer{
   const auto l=eg::noirLayout(w,h);auto place=[&](eg::NoirRect r){return at(r.x,r.y,r.w,r.h);};
   choice("GENRE",&eg::Config::style,{"Tech House","Deep House","Melodic Techno"},place(l.genre));
   choice("KEY",&eg::Config::key,{"C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"},place(l.key));
-  addButton(p.getRun()?"PAUSE LIVE":"ENABLE LIVE",place(l.live),[this]{p.setRun(!p.getRun());chameleon.trigger(eg::Mood::Edit);refreshLater();},false);
+  addButton(p.previewEnabled()?"PREVIEW: ON":"PREVIEW: OFF",place(l.live),[this]{p.setPreview(!p.previewEnabled());chameleon.trigger(eg::Mood::Connect);refreshLater();},p.previewEnabled());
   addButton("GENERATE",place(l.generate),[this]{quickStart();},true);
   addButton("ADVANCED FX  >",place(l.advanced),[this]{page=6;resized();});
   addButton("KEEP",place(l.keep),[this]{keepGroove();});
@@ -145,7 +145,7 @@ class DNAEditor final:public juce::AudioProcessorEditor,private juce::Timer{
  else if(page==2){choice("GENRE",&eg::Config::style,{"Tech House","Deep House","Melodic Techno"},at(0,55,side+30,34));choice("Progression",&eg::Config::prog,{},at(0,98,side+30,34));choice("Voicing",&eg::Config::voicing,{"Close","Wide","Rootless","Open"},at(0,141,side+30,34));choice("Rhythm",&eg::Config::rhythm,{"Offbeat","Syncopated","Sustained"},at(0,184,side+30,34));toggle("Chord lock",&eg::Config::lockChords,at(0,230,side,40));addButton("OPEN VOICING",at(0,280,side,40),[this]{mutate(eg::Soul,"Voicing");});addButton("MORE TENSION",at(0,330,side,40),[this]{mutate(eg::Tension,"Tension");});}
  else if(page==3){addButton("PREVIOUS",at(0,45,side,38),[this]{restore(current-1);});addButton("NEXT",at(side+10,45,side,38),[this]{restore(current+1);});int first=std::max(0,(int)history.size()-12);int cw=(w-30)/4;for(int i=first;i<(int)history.size();i++){int n=i-first;addButton(juce::String(i+1)+" · "+history[i].title,at((n%4)*(cw+10),105+(n/4)*55,cw,44),[this,i]{restore(i);},i==current);}}
  else if(page==4){label("Session keeps: "+juce::String(kept),at(0,55,w,34));label("Captured variants: "+juce::String((int)history.size()),at(0,96,w,34));label("Preference training and MIDI import are not implemented in this build.",at(0,148,w,34));label("Keep saves a session snapshot; project state saves the current pattern.",at(0,190,w,34));}
- else if(page==5){label("External output · select an existing loopMIDI port",at(0,50,w,32));auto* c=combos.add(new juce::ComboBox());auto ports=juce::MidiOutput::getAvailableDevices();int id=1;int selected=0;for(auto d:ports){c->addItem(d.name,id);if(d.name==p.bridge.port())selected=id;id++;}if(!selected){c->addItem(p.bridge.port()+" (not detected)",id);selected=id;}c->setSelectedId(selected,juce::dontSendNotification);addAndMakeVisible(c);c->setBounds(at(0,88,w/2,40));c->onChange=[this,c,ports]{int n=c->getSelectedId()-1;if(n>=0&&n<ports.size())p.bridge.setPort(ports[n].name);};addButton("RESCAN PORTS",at(w/2+10,88,side,40),[this]{refreshLater();});addButton(p.bridge.isArmed()?"DISARM OUTPUT":"ARM OUTPUT",at(0,145,side,42),[this]{p.bridge.arm(!p.bridge.isArmed());chameleon.trigger(eg::Mood::Connect);refreshLater();},p.bridge.isArmed());addButton("TEST MIDI (CH 1)",at(side+12,145,side,42),[this]{if(!p.playing.load())p.bridge.testNote();});addButton("PANIC",at(2*(side+12),145,side,42),[this]{p.setRun(false);p.bridge.arm(false);refreshLater();});label("Reason External Control Bus A → EGL Notes",at(0,210,w,30));label("CH 1 · Chords     CH 2 · Bass     CH 3 · Optional kick",at(0,247,w,30));label("Sync: host transport / PPQ · 4/4 only. Start Reason to hear the loop.",at(0,284,w,30));label("Do not route the output back to this plugin. EGL Clock is reserved.",at(0,318,w,30));addButton("EXPORT MIDI",at(0,h-55,side,42),[this]{exportFile();});}
+ else if(page==5){label("External output · select an existing loopMIDI port",at(0,50,w,32));auto* c=combos.add(new juce::ComboBox());auto ports=juce::MidiOutput::getAvailableDevices();int id=1;int selected=0;for(auto d:ports){c->addItem(d.name,id);if(d.name==p.bridge.port())selected=id;id++;}if(!selected){c->addItem(p.bridge.port()+" (not detected)",id);selected=id;}c->setSelectedId(selected,juce::dontSendNotification);addAndMakeVisible(c);c->setBounds(at(0,88,w/2,40));c->onChange=[this,c,ports]{int n=c->getSelectedId()-1;if(n>=0&&n<ports.size())p.bridge.setPort(ports[n].name);};addButton("RESCAN PORTS",at(w/2+10,88,side,40),[this]{refreshLater();});addButton(p.previewEnabled()?"DISARM OUTPUT":"ARM OUTPUT",at(0,145,side,42),[this]{p.setPreview(!p.previewEnabled());chameleon.trigger(eg::Mood::Connect);refreshLater();},p.bridge.isArmed());addButton("TEST MIDI (CH 1)",at(side+12,145,side,42),[this]{if(!p.hostPlaying.load()||!p.hostRecent())p.bridge.testNote();});addButton("PANIC",at(2*(side+12),145,side,42),[this]{p.setPreview(false);refreshLater();});label("Reason External Control Bus A → EGL Notes",at(0,210,w,30));label("CH 1 · Chords     CH 2 · Bass     CH 3 · Optional kick",at(0,247,w,30));label("Sync: host transport / PPQ · 4/4 only. Start Reason to hear the loop.",at(0,284,w,30));label("Do not route the output back to this plugin. EGL Clock is reserved.",at(0,318,w,30));addButton("EXPORT MIDI",at(0,h-55,side,42),[this]{exportFile();});}
  else if(page==6){
   const int half=(w-24)/2;
   slider("Energy",&eg::Config::energy,0,100,at(0,58,half,38));
@@ -164,16 +164,16 @@ class DNAEditor final:public juce::AudioProcessorEditor,private juce::Timer{
  midiDrag.setVisible(page==0);
 
  refreshing=false;repaint();}
- void drawGrid(juce::Graphics& g,juce::Rectangle<float> r,eg::Pattern pat){box(g,r,cyan);r.reduce(14,20);for(int i=0;i<=64;i++){float xx=r.getX()+r.getWidth()*i/64;g.setColour(white.withAlpha(i%16==0?.36f:i%4==0?.17f:.06f));g.drawVerticalLine((int)xx,r.getY(),r.getBottom());}for(int i=0;i<16;i++){g.setColour(pink.withAlpha(.65f));g.fillRoundedRectangle(r.getX()+r.getWidth()*i/16,r.getY()+12,6,22,2);}for(int i=0;i<pat.n;i++){auto n=pat.notes[i];if(n.ch!=2)continue;float yy=r.getBottom()-15-(n.pitch-24)*3.0f;g.setColour(cyan.withAlpha(.85f));g.fillRoundedRectangle(r.getX()+r.getWidth()*n.tick/eg::LOOP,juce::jlimit(r.getY()+45,r.getBottom()-12,yy),juce::jmax(3.0f,r.getWidth()*n.dur/eg::LOOP),9,2);}if(p.playing){g.setColour(white);g.drawVerticalLine((int)(r.getX()+r.getWidth()*p.phase.load()),r.getY(),r.getBottom());}}
+ void drawGrid(juce::Graphics& g,juce::Rectangle<float> r,eg::Pattern pat){box(g,r,cyan);r.reduce(14,20);for(int i=0;i<=64;i++){float xx=r.getX()+r.getWidth()*i/64;g.setColour(white.withAlpha(i%16==0?.36f:i%4==0?.17f:.06f));g.drawVerticalLine((int)xx,r.getY(),r.getBottom());}for(int i=0;i<16;i++){g.setColour(pink.withAlpha(.65f));g.fillRoundedRectangle(r.getX()+r.getWidth()*i/16,r.getY()+12,6,22,2);}for(int i=0;i<pat.n;i++){auto n=pat.notes[i];if(n.ch!=2)continue;float yy=r.getBottom()-15-(n.pitch-24)*3.0f;g.setColour(cyan.withAlpha(.85f));g.fillRoundedRectangle(r.getX()+r.getWidth()*n.tick/eg::LOOP,juce::jlimit(r.getY()+45,r.getBottom()-12,yy),juce::jmax(3.0f,r.getWidth()*n.dur/eg::LOOP),9,2);}if(p.isPreviewLive()){g.setColour(white);g.drawVerticalLine((int)(r.getX()+r.getWidth()*p.phase.load()),r.getY(),r.getBottom());}}
  void drawStudioSequence(juce::Graphics& g,juce::Rectangle<float> r,const eg::Pattern& pat){
   glass(g,r,cyan,fx,13.f,false);
   auto a=r.reduced(14.f,10.f);
   auto header=a.removeFromTop(22.f);g.setFont(noirFont(11.5f,FontRole::Display,true));g.setColour(muted);g.drawText("MIDI PREVIEW",header.removeFromLeft(170.f),juce::Justification::centredLeft);
-  const bool live=p.playing.load()&&p.bridge.isConnected()&&p.bridge.isArmed()&&!p.pending.load();
+  const bool live=p.isPreviewLive();
   const float ph=juce::jlimit(0.f,.99999f,float(p.phase.load()));
-  const bool queued=p.pending.load()&&p.playing.load();
+  const bool queued=p.pending.load()&&live;
   g.setFont(noirFont(11.f,FontRole::Data));g.setColour(queued?gold:live?cyan:muted);
-  g.drawText(queued?"NEXT GROOVE / QUEUED":live?"LIVE / 4 BARS":"4 BARS / 4-4",header,juce::Justification::centredRight);
+  g.drawText(queued?"LIVE / NEXT GROOVE QUEUED":live?"LIVE WITH REASON / 4 BARS":"4 BARS / 4-4",header,juce::Justification::centredRight);
   auto labelSpace=a.removeFromLeft(84.f);auto bars=a.removeFromTop(24.f);labelSpace.removeFromTop(24.f);
   const float cw=a.getWidth()/4.f;
   for(int b=0;b<4;++b){auto tile=bars.withX(bars.getX()+b*cw).withWidth(cw).reduced(4.f,1.f);const bool playingBar=live&&int(ph*4.f)==b;
@@ -238,22 +238,25 @@ public:
   g.setColour(white.withAlpha(.10f));g.drawHorizontalLine(72,18.f,r.getRight()-18.f);
   g.setColour(gold);g.setFont(noirFont(21.f,FontRole::Display,true));g.drawText("ECHO GROOVE",juce::Rectangle<int>(33,23,190,28),juce::Justification::centredLeft,true);
   g.setColour(muted);g.setFont(noirFont(10.5f,FontRole::Data));g.drawText("DNA / STUDIO NOIR",juce::Rectangle<int>(34,48,200,16),juce::Justification::centredLeft,true);
-  auto a=body.reduced(18).toFloat();auto pat=p.getPattern();int w=(int)a.getWidth(),side=juce::jlimit(185,260,w/4);
+  auto a=body.reduced(18).toFloat();auto pat=p.getPreviewPattern();int w=(int)a.getWidth(),side=juce::jlimit(185,260,w/4);
   if(page==0){
    const auto l=eg::noirLayout(w,int(a.getHeight()));auto place=[&](eg::NoirRect v){return juce::Rectangle<float>(a.getX()+v.x,a.getY()+v.y,float(v.w),float(v.h));};
    title(g,"CREATE A GROOVE",place(l.heading).toNearestInt().withWidth(w/2),22.f);
-   const auto cfg=p.getConfig();g.setFont(noirFont(13.f,FontRole::Data));g.setColour(muted);
-   g.drawText(juce::String(keys[cfg.key])+" minor  /  "+juce::String(p.bpm.load(),1)+" BPM",place(l.heading),juce::Justification::centredRight);
-   g.setFont(noirFont(12.f));g.setColour(muted);g.drawText("New four-bar idea in your selected genre",place(l.hint),juce::Justification::centred);
+   g.setFont(noirFont(13.f,FontRole::Data));g.setColour(muted);
+   g.drawText(juce::String(keys[pat.roots[0]])+" minor  /  "+juce::String(p.bpm.load(),1)+" BPM",place(l.heading),juce::Justification::centredRight);
+   g.setFont(noirFont(12.f));g.setColour(muted);g.drawText("Generate, listen in Reason, then drag the MIDI",place(l.hint),juce::Justification::centred);
    drawStudioSequence(g,place(l.sequence),pat);
   }else{title(g,pages[page],body.reduced(18).withHeight(38),25.f);}
  if(page==1)drawGrid(g,{a.getX()+side+12,a.getY()+55,a.getWidth()-side*2-24,a.getHeight()-125},pat);if(page==2){auto area=juce::Rectangle<float>(a.getX()+side+55,a.getY()+65,a.getWidth()-side-70,155);float cw=(area.getWidth()-30)/4;for(int i=0;i<4;i++){auto tile=juce::Rectangle<float>(area.getX()+i*(cw+10),area.getY(),cw,145);box(g,tile,pink);title(g,"BAR "+juce::String(i+1),tile.toNearestInt().reduced(12).withHeight(25),14);title(g,juce::String(eg::chordName(pat.roots[i]))+eg::qualityName(pat.qualities[i]),tile.toNearestInt().reduced(12).translated(0,39).withHeight(46),25);}}if(page==5){g.setColour(p.bridge.isConnected()?cyan:pink);g.setFont(17.f);g.drawText(p.bridge.isConnected()?"MIDI PORT OPEN":"OUTPUT NOT CONNECTED",a.toNearestInt().withTrimmedTop(365).withHeight(28),juce::Justification::centredLeft);g.setColour(white);g.drawText("Sent: "+juce::String((juce::int64)p.bridge.count())+"   Dropped: "+juce::String((juce::int64)p.bridge.lost()),a.toNearestInt().withTrimmedTop(396).withHeight(25),juce::Justification::centredLeft);}
   juce::String status;
   if(page==5)status=juce::String(p.bridge.isConnected()?"MIDI CONNECTED":"MIDI OFFLINE")+"   /   "+(p.hostOK?"HOST SYNC":"WAITING FOR HOST")+"   /   "+(p.playing?"PLAYING":"STOPPED")+(p.pending?"   /   CHANGE QUEUED":"");
-  else if(!p.bridge.isArmed()||!p.bridge.isConnected())status="MIDI ready to drag or save  /  Live output: Settings";
-  else if(!p.getRun())status="Live output paused";
-  else if(p.pending&&p.playing)status="Next groove queued for bar boundary";
-  else if(p.playing)status="Live MIDI output";else status="Press Play in Reason to hear the groove";
+  else if(!p.previewEnabled())status="Preview off / Click GENERATE or PREVIEW to audition";
+  else if(!p.bridge.isConnected())status="Waiting for MIDI port: "+p.bridge.port()+" / Settings";
+  else if(!p.hostRecent())status="Waiting for Reason audio processing / Start transport";
+  else if(!p.hostOK.load())status="Waiting for host tempo / PPQ (4/4 required)";
+  else if(p.isPreviewLive()&&p.pending.load())status="Current groove playing / Next groove at the next bar";
+  else if(p.isPreviewLive())status="Live with Reason / CH 1 Chords / CH 2 Bass";
+  else status="Preview ready / Press Play in Reason";
   if(feedback.isNotEmpty())status+="   /   "+feedback;
   g.setColour(muted);g.setFont(noirFont(11.5f,FontRole::Data));g.drawText(status,getLocalBounds().reduced(25).removeFromBottom(26),juce::Justification::centredLeft,true);
  }
