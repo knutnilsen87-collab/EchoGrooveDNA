@@ -1,6 +1,6 @@
 # ECHO GROOVE DNA
 
-Native Windows-first VST3 instrument for Reason 14, built with C++17, JUCE 8.0.6 and CMake. The previous Echo Groove Lab is the predecessor, not a second product. Version 0.3.4 is development source, not a released Windows binary.
+Native Windows-first VST3 instrument for Reason 14, built with C++17, JUCE 8.0.6 and CMake. The previous Echo Groove Lab is the predecessor, not a second product. Version 0.4.0 is development source, not a released Windows binary.
 
 ## Build on Windows
 
@@ -42,3 +42,11 @@ The user-supplied automotive candy paint chart is the visual reference: silver, 
 GENRE is available on PLAY, BASS LAB and HARMONY: Tech House, Deep House and Melodic Techno. Each has 12 curated minor-key progression presets, distinct rhythmic phrasing and genre-aware Quick Start. Selecting a different genre applies suitable defaults without changing the selected tonic, host tempo or locks. Harmony uses a four-bar cyclic voice-leading optimizer with register and spacing costs, including the return to bar one. Chord symbols now include the appropriate seventh, triad, suspended, add9 and extended qualities. Bass uses a root-anchored repeated motif with occasional chord-tone movement rather than independent random pitch choices. Rhythm Lock retains onsets while remapping pitches by the actual bar; Bass Lock preserves exact notes and can conflict with a newly selected harmony until unlocked.
 
 Existing state restores stored notes; regenerating applies the new genre-specific bank. Old preset indices are interpreted within the new banks. The VST3 identity, external MIDI bridge and candy UI are unchanged. Portable tests verify note content, note pairing, register, root anchors, relative voice-leading cost and genre-specific generation; they do not establish listening preference. Windows compilation and listening in Reason are required.
+
+## v0.4.0 - Neon Studio Noir
+
+PLAY is now a single creation surface: choose genre/key, press the central champagne-gold GENERATE button (genre-aware Quick Start), see actual chord/bass MIDI notes and optional kick with a host-position playhead, then drag the cyan MIDI tile to Reason. If kick output is off, a labelled reference kick grid is shown rather than fake MIDI events. A queued pattern is visibly marked and its playhead is withheld until it becomes active. Click the drag tile to save a Standard MIDI File instead. The export has named chord, bass and optional kick tracks, 4/4 metadata and explicit four-bar end-of-track markers. A drag starts a native OS file drag from a temporary MIDI file; host acceptance and placement on existing instrument tracks are not confirmed. Reason's File > Import MIDI File remains the fallback.
+
+ADVANCED FX opens the eight original mutation actions, Energy, Movement and Evolve without crowding PLAY. SETTINGS is the former CONNECT workspace, including explicit MIDI arm, test and panic plus the FULL/CALM switch. No automatic MIDI arming or changed VST identity. Genre engine, locks, history, project state and loopMIDI routing are retained. Dark obsidian/navy, champagne gold and cyan define the hierarchy; the existing candy colors remain as restrained action reflections. Changa SemiBold, Inter and JetBrains Mono are used when locally installed, otherwise native font fallbacks are used. Glass depth is simulated by gradients/reflections; no physical refraction or system blur.
+
+Portable tests cover 6,216 editor layout combinations and the normalized coordinates of 31,500 generated MIDI notes, alongside the existing core and chameleon tests. The native JUCE rendering, external drag/drop, MIDI metadata and live playback must be compiled and tested on Windows/Reason. The 30-second onboarding criterion still requires real-user validation.

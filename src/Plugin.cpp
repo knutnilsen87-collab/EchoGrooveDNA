@@ -28,5 +28,27 @@ void DNAProcessor::setStateInformation(const void* data,int size){if(auto x=getX
  LOAD(key);LOAD(style);LOAD(prog);LOAD(voicing);LOAD(rhythm);LOAD(swing);LOAD(energy);LOAD(sync);LOAD(length);LOAD(velocity);LOAD(movement);LOAD(clearance);LOAD(human);LOAD(kickAware);LOAD(lockBass);LOAD(lockRhythm);LOAD(lockChords);LOAD(kickOut);
 #undef LOAD
  c.seed=(uint32_t)x->getStringAttribute("seed","20261204").getLargeIntValue();c=eg::sanitize(c);eg::Pattern p;for(int i=0;i<4;++i){p.roots[i]=std::clamp(x->getIntAttribute("r"+juce::String(i),c.key),0,11);p.qualities[i]=std::clamp(x->getIntAttribute("q"+juce::String(i),0),0,int(eg::QUALITY_COUNT)-1);}for(auto* n:x->getChildIterator()){if(n->hasTagName("n")){int ch=n->getIntAttribute("c");if(ch>=1&&ch<=3)eg::append(p,n->getIntAttribute("t"),n->getIntAttribute("d"),n->getIntAttribute("p"),n->getIntAttribute("v"),ch);}}if(p.n==0)p=eg::generate(c);else eg::finish(p);bridge.arm(false);bridge.setPort(x->getStringAttribute("port","EGL Notes"));restore(c,p);}}
-bool DNAProcessor::exportMidi(const juce::File& f){auto p=getPattern();juce::MidiFile mf;mf.setTicksPerQuarterNote(eg::PPQ);juce::MidiMessageSequence tempo;auto m=juce::MidiMessage::tempoMetaEvent(int(60000000/std::clamp(bpm.load(),30.0,300.0)));m.setTimeStamp(0);tempo.addEvent(m);mf.addTrack(tempo);for(int ch=1;ch<=3;++ch){juce::MidiMessageSequence s;for(int i=0;i<p.count;++i){auto e=p.events[i];if(e.ch!=ch)continue;auto msg=e.vel?juce::MidiMessage::noteOn(ch,e.pitch,(juce::uint8)e.vel):juce::MidiMessage::noteOff(ch,e.pitch);msg.setTimeStamp(e.tick);s.addEvent(msg);}if(s.getNumEvents()>0){s.updateMatchedPairs();mf.addTrack(s);}}juce::FileOutputStream out(f);if(!out.openedOk())return false;out.setPosition(0);out.truncate();return mf.writeTo(out,1);}
+bool DNAProcessor::exportMidi(const juce::File& f){
+ auto pattern=getPattern();if(pattern.n<=0)return false;
+ juce::MidiFile mf;mf.setTicksPerQuarterNote(eg::PPQ);
+ auto stamp=[](juce::MidiMessage m,double tick){m.setTimeStamp(tick);return m;};
+ juce::MidiMessageSequence tempo;
+ tempo.addEvent(stamp(juce::MidiMessage::textMetaEvent(3,"Echo Groove DNA - Tempo"),0));
+ tempo.addEvent(stamp(juce::MidiMessage::tempoMetaEvent(int(60000000/std::clamp(bpm.load(),30.0,300.0))),0));
+ tempo.addEvent(stamp(juce::MidiMessage::timeSignatureMetaEvent(4,4),0));
+ tempo.addEvent(stamp(juce::MidiMessage::endOfTrack(),eg::LOOP));mf.addTrack(tempo);
+ const char* names[]={"DNA Chords","DNA Bass","DNA Kick"};
+ for(int ch=1;ch<=3;++ch){
+  juce::MidiMessageSequence seq;
+  for(int i=0;i<pattern.count;++i){auto e=pattern.events[i];if(e.ch!=ch)continue;
+   seq.addEvent(stamp(e.vel?juce::MidiMessage::noteOn(ch,e.pitch,(juce::uint8)e.vel):juce::MidiMessage::noteOff(ch,e.pitch),e.tick));}
+  if(seq.getNumEvents()==0)continue;
+  seq.addEvent(stamp(juce::MidiMessage::textMetaEvent(3,names[ch-1]),0));
+  seq.updateMatchedPairs();seq.addEvent(stamp(juce::MidiMessage::endOfTrack(),eg::LOOP));mf.addTrack(seq);
+ }
+ juce::FileOutputStream out(f);if(!out.openedOk())return false;
+ if(!out.setPosition(0)||out.truncate().failed())return false;
+ const bool ok=mf.writeTo(out,1);out.flush();return ok&&out.getStatus().wasOk();
+}
+
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter(){return new DNAProcessor();}
