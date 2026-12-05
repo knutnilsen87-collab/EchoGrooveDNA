@@ -2,8 +2,8 @@
 #include "LiveSync.h"
 DNAProcessor::DNAProcessor():AudioProcessor(BusesProperties().withOutput("Output",juce::AudioChannelSet::stereo(),true)){}
 bool DNAProcessor::isBusesLayoutSupported(const BusesLayout& l)const{return l.getMainOutputChannelSet()==juce::AudioChannelSet::stereo()||l.getMainOutputChannelSet()==juce::AudioChannelSet::mono();}
-void DNAProcessor::prepareToPlay(double sr,int){rate=sr;wasPlaying=false;lastToken=0;playing=false;hostPlaying=false;hostOK=false;lastCallbackMs=0;bridge.flush();}
-void DNAProcessor::releaseResources(){playing=false;hostPlaying=false;hostOK=false;lastCallbackMs=0;wasPlaying=false;bridge.flush();}
+void DNAProcessor::prepareToPlay(double sr,int){rate=sr;wasPlaying=false;lastToken=0;playing=false;hostPlaying=false;hostOK=false;lastCallbackMs=0;visualClock.publish({});bridge.flush();}
+void DNAProcessor::releaseResources(){playing=false;hostPlaying=false;hostOK=false;lastCallbackMs=0;visualClock.publish({});wasPlaying=false;bridge.flush();}
 void DNAProcessor::processBlock(juce::AudioBuffer<float>& audio,juce::MidiBuffer& midi){
  juce::ScopedNoDenormals noDenormals;audio.clear();midi.clear();
  const double clock=juce::Time::getMillisecondCounterHiRes();lastCallbackMs=clock;
@@ -17,6 +17,7 @@ void DNAProcessor::processBlock(juce::AudioBuffer<float>& audio,juce::MidiBuffer
  }
  hostOK=valid;hostPlaying=transport;
  if(valid){bpm=tempo;phase=eg::loopTick(start)/eg::LOOP;}
+ visualClock.publish({start,tempo,clock,valid});
  const bool go=valid&&transport&&runEnabled.load()&&bridge.isArmed()&&bridge.isConnected()&&!isNonRealtime()&&samples>0&&std::isfinite(rate)&&rate>0;
  if(!go){playing=false;if(wasPlaying)bridge.flush();wasPlaying=false;std::unique_lock<std::mutex> l(modelMutex,std::try_to_lock);if(l.owns_lock()&&applied!=revision){active=desired;applied=revision;pending=false;}return;}
  const double step=tempo*eg::PPQ/(60*rate),end=start+step*samples;

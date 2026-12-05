@@ -2,12 +2,13 @@
 #include <JuceHeader.h>
 #include "Groove.h"
 #include "Bridge.h"
+#include "NeonVisual.h"
 #include <mutex>
 class DNAProcessor final: public juce::AudioProcessor {
  std::mutex modelMutex;eg::Config config{};eg::Pattern desired=eg::generate(config),active=desired;unsigned revision=1,applied=0;
  double rate=44100,lastEnd=0;unsigned lastToken=0;bool wasPlaying=false;std::atomic<bool> runEnabled{false};
 public:
- eg::Bridge bridge;std::atomic<bool> playing{false},hostOK{false},hostPlaying{false},pending{false};std::atomic<double> bpm{125},phase{0},lastCallbackMs{0};
+ eg::Bridge bridge;eg::VisualClock visualClock;std::atomic<bool> playing{false},hostOK{false},hostPlaying{false},pending{false};std::atomic<double> bpm{125},phase{0},lastCallbackMs{0};
  DNAProcessor();~DNAProcessor() override=default;
  const juce::String getName() const override{return "Echo Groove DNA";}
  void prepareToPlay(double,int) override;void releaseResources() override;
